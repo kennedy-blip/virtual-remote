@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Virtual Remote Control</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .remote-btn {
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+        
+        .remote-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .power-btn {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+        
+        .power-btn.active {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .volume-btn {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        }
+        
+        .channel-btn {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+        }
+        
+        .nav-btn {
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+        }
+        
+        .number-btn {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+        
+        .menu-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .device-card {
+            transition: all 0.3s ease;
+        }
+        
+        .device-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .device-card.active {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+        
+        .pressed {
+            animation: pressAnimation 0.2s ease;
+        }
+        
+        @keyframes pressAnimation {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.9); }
+            100% { transform: scale(1); }
+        }
+        
+        .toast {
+            animation: slideIn 0.3s ease, fadeOut 0.3s ease 2s forwards;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        
+        .remote-container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        @media (min-width: 768px) {
+            .remote-container {
+                max-width: 600px;
+            }
+        }
+        
+        @media (min-width: 1024px) {
+            .remote-container {
+                max-width: 700px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-gray-900 to-gray-800 min-h-screen text-white p-4 md:p-6">
+    <div class="container mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold mb-2 bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+                <i class="fas fa-tv mr-3"></i>Universal Virtual Remote
+            </h1>
+            <p class="text-gray-300 mb-4">Control your TV, sound system, streaming devices, and more from any device</p>
+            
+            <!-- Connection Status -->
+            <div class="flex items-center justify-center gap-4 mb-6">
+                <div class="flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+                    <span class="text-sm">Connected</span>
+                </div>
+                <div class="text-sm text-gray-400">
+                    <i class="fas fa-mobile-alt mr-1"></i>
+                    <span id="device-type">Mobile</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Device Selection -->
+        <div class="mb-8">
+            <h2 class="text-xl font-semibold mb-4 flex items-center">
+                <i class="fas fa-plug mr-2"></i> Select Device
+            </h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="device-card active bg-gray-800 rounded-xl p-4 text-center cursor-pointer border-2 border-blue-500" data-device="tv">
+                    <div class="text-3xl mb-2"><i class="fas fa-tv"></i></div>
+                    <h3 class="font-medium">TV</h3>
+                    <p class="text-xs text-gray-400 mt-1">Smart TV Control</p>
+                </div>
+                <div class="device-card bg-gray-800 rounded-xl p-4 text-center cursor-pointer border-2 border-transparent" data-device="sound">
+                    <div class="text-3xl mb-2"><i class="fas fa-volume-up"></i></div>
+                    <h3 class="font-medium">Sound System</h3>
+                    <p class="text-xs text-gray-400 mt-1">Audio Control</p>
+                </div>
+                <div class="device-card bg-gray-800 rounded-xl p-4 text-center cursor-pointer border-2 border-transparent" data-device="streaming">
+                    <div class="text-3xl mb-2"><i class="fas fa-play-circle"></i></div>
+                    <h3 class="font-medium">Streaming</h3>
+                    <p class="text-xs text-gray-400 mt-1">Media Players</p>
+                </div>
+                <div class="device-card bg-gray-800 rounded-xl p-4 text-center cursor-pointer border-2 border-transparent" data-device="ac">
+                    <div class="text-3xl mb-2"><i class="fas fa-snowflake"></i></div>
+                    <h3 class="font-medium">AC</h3>
+                    <p class="text-xs text-gray-400 mt-1">Air Conditioner</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Remote Control Interface -->
+        <div class="remote-container bg-gray-800 rounded-2xl p-6 shadow-2xl">
+            <!-- Power Section -->
+            <div class="mb-8">
+                <div class="flex justify-center">
+                    <button id="power-btn" class="power-btn remote-btn w-24 h-24 rounded-full flex flex-col items-center justify-center text-white shadow-lg">
+                        <i class="fas fa-power-off text-3xl mb-2"></i>
+                        <span class="text-sm font-medium">Power</span>
+                    </button>
+                </div>
+                <div class="text-center mt-4">
+                    <div class="inline-flex items-center bg-gray-700 rounded-full px-4 py-2">
+                        <i class="fas fa-bolt text-yellow-400 mr-2"></i>
+                        <span id="power-status" class="text-sm">Device is OFF</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Volume and Channel Controls -->
+            <div class="grid grid-cols-2 gap-6 mb-8">
+                <!-- Volume Control -->
+                <div class="bg-gray-900 rounded-xl p-4">
+                    <h3 class="text-center font-medium mb-4 flex items-center justify-center">
+                        <i class="fas fa-volume-up mr-2"></i> Volume
+                    </h3>
+                    <div class="flex justify-center mb-4">
+                        <div class="w-32 h-2 bg-gray-700 rounded-full overflow-hidden">
+                            <div id="volume-level" class="h-full bg-blue-500 w-1/2"></div>
+                        </div>
+                    </div>
+                    <div class="flex justify-center gap-4">
+                        <button class="volume-btn remote-btn w-14 h-14 rounded-full flex items-center justify-center">
+                            <i class="fas fa-volume-down text-xl"></i>
+                        </button>
+                        <button class="volume-btn remote-btn w-14 h-14 rounded-full flex items-center justify-center">
+                            <i class="fas fa-volume-up text-xl"></i>
+                        </button>
+                        <button class="volume-btn remote-btn w-14 h-14 rounded-full flex items-center justify-center">
+                            <i class="fas fa-volume-mute text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Channel Control -->
+                <div class="bg-gray-900 rounded-xl p-4">
+                    <h3 class="text-center font-medium mb-4 flex items-center justify-center">
+                        <i class="fas fa-tv mr-2"></i> Channel
+                    </h3>
+                    <div class="text-center mb-4">
+                        <div class="text-3xl font-bold" id="current-channel">101</div>
+                        <div class="text-sm text-gray-400 mt-1">Current Channel</div>
+                    </div>
+                    <div class="flex justify-center gap-4">
+                        <button class="channel-btn remote-btn w-14 h-14 rounded-full flex items-center justify-center">
+                            <i class="fas fa-chevron-left text-xl"></i>
+                        </button>
+                        <button class="channel-btn remote-btn w-14 h-14 rounded-full flex items-center justify-center">
+                            <i class="fas fa-chevron-right text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Pad -->
+            <div class="mb-8">
+                <h3 class="text-center font-medium mb-4">Navigation</h3>
+                <div class="flex justify-center">
+                    <div class="grid grid-cols-3 gap-4">
+                        <div></div>
+                        <button class="nav-btn remote-btn w-16 h-16 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-chevron-up text-xl"></i>
+                        </button>
+                        <div></div>
+                        
+                        <button class="nav-btn remote-btn w-16 h-16 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-chevron-left text-xl"></i>
+                        </button>
+                        <button class="nav-btn remote-btn w-16 h-16 rounded-xl flex items-center justify-center bg-gray-700">
+                            <i class="fas fa-dot-circle text-xl"></i>
+                        </button>
+                        <button class="nav-btn remote-btn w-16 h-16 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-chevron-right text-xl"></i>
+                        </button>
+                        
+                        <div></div>
+                        <button class="nav-btn remote-btn w-16 h-16 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-chevron-down text-xl"></i>
+                        </button>
+                        <div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Number Pad -->
+            <div class="mb-8">
+                <h3 class="text-center font-medium mb-4">Number Pad</h3>
+                <div class="grid grid-cols-3 md:grid-cols-6 gap-3">
+                    <button class="number-btn remote-btn py-4 rounded-xl flex items-center justify-center">
+                        <span class="text-xl font-bold">1</span>
+                    </button>
+                    <button class="number-btn remote-btn py-4 rounded-xl flex items-center justify-center">
+                        <span class="text-xl font-bold">2</span>
+                    </button>
+                    <button class="number-btn remote-btn py-4 rounded-xl flex items-center justify-center">
+                        <span class="text-xl font-bold">3</span>
+                    </button>
+                    <button class="number-btn remote-btn py-4 rounded-xl flex items-center justify-center">
+                        <span class="text-xl font-bold">4</span>
+                    </button>
+                    <button class="number-btn remote-btn py-4 rounded-xl flex items-center justify-center">
+                        <span class="text-xl font-bold">5</span>
+                    </button>
+                    <button class="number-btn remote-btn py-4 rounded-xl flex items-center justify-center">
+                        <span class="text-xl font-bold">6</span>
+                    </button>
+                    <button class="number-btn remote-btn py-4 rounded-xl flex items-center justify-center">
+                        <span class="text-xl font-bold">7</span>
+                    </button>
+                    <button class="number-btn remote-btn py-4 rounded-xl flex items-center justify-center">
+                        <span class="text-xl font-bold">8</span>
+                    </button>
+                    <button class="number-btn remote-btn py-4 rounded-xl flex items-center justify-center">
+                        <span class="text-xl font-bold">9</span>
+                    </button>
+                    <button class="number-btn remote-btn py-4 rounded-xl flex items-center justify-center">
+                        <span class="text-xl font-bold">0</span>
+                    </button>
+                    <button class="bg-gray-700 remote-btn py-4 rounded-xl flex items-center justify-center col-span-2">
+                        <i class="fas fa-backspace text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Media Controls -->
+            <div class="mb-8">
+                <h3 class="text-center font-medium mb-4">Media Controls</h3>
+                <div class="flex justify-center gap-4">
+                    <button class="menu-btn remote-btn w-16 h-16 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-backward text-xl"></i>
+                    </button>
+                    <button class="menu-btn remote-btn w-16 h-16 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-play text-xl"></i>
+                    </button>
+                    <button class="menu-btn remote-btn w-16 h-16 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-pause text-xl"></i>
+                    </button>
+                    <button class="menu-btn remote-btn w-16 h-16 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-forward text-xl"></i>
+                    </button>
+                    <button class="menu-btn remote-btn w-16 h-16 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-stop text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Additional Controls -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button class="bg-gray-700 remote-btn py-3 rounded-xl flex flex-col items-center justify-center">
+                    <i class="fas fa-home text-xl mb-1"></i>
+                    <span class="text-xs">Home</span>
+                </button>
+                <button class="bg-gray-700 remote-btn py-3 rounded-xl flex flex-col items-center justify-center">
+                    <i class="fas fa-undo text-xl mb-1"></i>
+                    <span class="text-xs">Back</span>
+                </button>
+                <button class="bg-gray-700 remote-btn py-3 rounded-xl flex flex-col items-center justify-center">
+                    <i class="fas fa-cog text-xl mb-1"></i>
+                    <span class="text-xs">Menu</span>
+                </button>
+                <button class="bg-gray-700 remote-btn py-3 rounded-xl flex flex-col items-center justify-center">
+                    <i class="fas fa-info-circle text-xl mb-1"></i>
+                    <span class="text-xs">Info</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-gray-800 border-l-4 border-blue-500 text-white px-6 py-3 rounded-lg shadow-lg hidden z-50">
+            <div class="flex items-center">
+                <i class="fas fa-check-circle text-green-400 mr-3"></i>
+                <span id="toast-message">Command sent successfully!</span>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-8 text-center text-gray-400 text-sm">
+            <p>Universal Virtual Remote Control • Works on Mobile & Desktop • No installation required</p>
+            <p class="mt-2">Simply open this page on any device to control your entertainment system</p>
+        </footer>
+    </div>
+
+    <script>
+        // Device state
+        let currentDevice = 'tv';
+        let isPoweredOn = false;
+        let volume = 50;
+        let currentChannel = 101;
+        let deviceType = 'mobile';
+        
+        // DOM Elements
+        const powerBtn = document.getElementById('power-btn');
+        const powerStatus = document.getElementById('power-status');
+        const volumeLevel = document.getElementById('volume-level');
+        const currentChannelEl = document.getElementById('current-channel');
+        const deviceTypeEl = document.getElementById('device-type');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toast-message');
+        const deviceCards = document.querySelectorAll('.device-card');
+        
+        // Detect device type
+        function detectDeviceType() {
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            deviceType = isMobile ? 'mobile' : 'desktop';
+            deviceTypeEl.textContent = isMobile ? 'Mobile' : 'Desktop';
+        }
+        
+        // Initialize
+        function init() {
+            detectDeviceType();
+            updatePowerStatus();
+            updateVolumeDisplay();
+            updateChannelDisplay();
+            setupEventListeners();
+        }
+        
+        // Update power status display
+        function updatePowerStatus() {
+            if (isPoweredOn) {
+                powerStatus.textContent = `${getDeviceName(currentDevice)} is ON`;
+                powerBtn.classList.add('active');
+                powerBtn.innerHTML = '<i class="fas fa-power-off text-3xl mb-2"></i><span class="text-sm font-medium">Power</span>';
+            } else {
+                powerStatus.textContent = `${getDeviceName(currentDevice)} is OFF`;
+                powerBtn.classList.remove('active');
+                powerBtn.innerHTML = '<i class="fas fa-power-off text-3xl mb-2"></i><span class="text-sm font-medium">Power</span>';
+            }
+        }
+        
+        // Update volume display
+        function updateVolumeDisplay() {
+            volumeLevel.style.width = `${volume}%`;
+        }
+        
+        // Update channel display
+        function updateChannelDisplay() {
+            currentChannelEl.textContent = currentChannel;
+        }
+        
+        // Get device name
+        function getDeviceName(device) {
+            const deviceNames = {
+                'tv': 'TV',
+                'sound': 'Sound System',
+                'streaming': 'Streaming Device',
+                'ac': 'Air Conditioner'
+            };
+            return deviceNames[device] || 'Device';
+        }
+        
+        // Show toast notification
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.remove('hidden');
+            toast.classList.add('toast');
+            
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('toast');
+            }, 2300);
+        }
+        
+        // Simulate button press animation
+        function simulatePress(button) {
+            button.classList.add('pressed');
+            setTimeout(() => {
+                button.classList.remove('pressed');
+            }, 200);
+        }
+        
+        // Handle device selection
+        function selectDevice(device) {
+            currentDevice = device;
+            
+            // Update active device card
+            deviceCards.forEach(card => {
+                if (card.dataset.device === device) {
+                    card.classList.add('active');
+                    card.classList.add('border-blue-500');
+                    card.classList.remove('border-transparent');
+                } else {
+                    card.classList.remove('active');
+                    card.classList.remove('border-blue-500');
+                    card.classList.add('border-transparent');
+                }
+            });
+            
+            // Reset to off state when switching devices
+            isPoweredOn = false;
+            updatePowerStatus();
+            
+            showToast(`Switched to ${getDeviceName(device)} control`);
+        }
+        
+        // Handle power button
+        function togglePower() {
+            isPoweredOn = !isPoweredOn;
+            updatePowerStatus();
+            
+            const action = isPoweredOn ? 'ON' : 'OFF';
+            showToast(`${getDeviceName(currentDevice)} turned ${action}`);
+            
+            // Simulate sending command to device
+            console.log(`Sending power ${action} command to ${currentDevice}`);
+        }
+        
+        // Handle volume buttons
+        function adjustVolume(change) {
+            if (!isPoweredOn) {
+                showToast(`Please turn ${getDeviceName(currentDevice)} ON first`);
+                return;
+            }
+            
+            if (change === 'mute') {
+                volume = 0;
+                showToast(`${getDeviceName(currentDevice)} muted`);
+            } else {
+                volume += change;
+                volume = Math.max(0, Math.min(100, volume));
+                
+                if (change > 0) {
+                    showToast(`Volume increased to ${volume}%`);
+                } else {
+                    showToast(`Volume decreased to ${volume}%`);
+                }
+            }
+            
+            updateVolumeDisplay();
+            console.log(`Volume set to ${volume}% on ${currentDevice}`);
+        }
+        
+        // Handle channel buttons
+        function changeChannel(direction) {
+            if (!isPoweredOn) {
+                showToast(`Please turn ${getDeviceName(currentDevice)} ON first`);
+                return;
+            }
+            
+            if (direction === 'up') {
+                currentChannel++;
+            } else if (direction === 'down') {
+                currentChannel--;
+            }
+            
+            // Keep channel in reasonable range
+            if (currentChannel < 1) currentChannel = 999;
+            if (currentChannel > 999) currentChannel = 1;
+            
+            updateChannelDisplay();
+            showToast(`Channel changed to ${currentChannel}`);
+            console.log(`Channel changed to ${currentChannel} on ${currentDevice}`);
+        }
+        
+        // Handle number pad
+        function inputNumber(number) {
+            if (!isPoweredOn) {
+                showToast(`Please turn ${getDeviceName(currentDevice)} ON first`);
+                return;
+            }
+            
+            // For simplicity, just set channel to the number
+            if (number >= 0 && number <= 9) {
+                // In a real app, you'd append to channel input
+                currentChannel = number === 0 ? 100 : number * 10 + 1;
+                updateChannelDisplay();
+                showToast(`Channel set to ${currentChannel}`);
+                console.log(`Number ${number} pressed on ${currentDevice}`);
+            }
+        }
+        
+        // Handle navigation buttons
+        function navigate(direction) {
+            if (!isPoweredOn) {
+                showToast(`Please turn ${getDeviceName(currentDevice)} ON first`);
+                return;
+            }
+            
+            const directions = {
+                'up': 'Up',
+                'down': 'Down',
+                'left': 'Left',
+                'right': 'Right',
+                'select': 'Select'
+            };
+            
+            showToast(`Navigated ${directions[direction]} on ${getDeviceName(currentDevice)}`);
+            console.log(`Navigation ${direction} on ${currentDevice}`);
+        }
+        
+        // Handle media controls
+        function mediaControl(action) {
+            if (!isPoweredOn) {
+                showToast(`Please turn ${getDeviceName(currentDevice)} ON first`);
+                return;
+            }
+            
+            const actions = {
+                'play': 'Play',
+                'pause': 'Pause',
+                'stop': 'Stop',
+                'forward': 'Forward',
+                'backward': 'Backward'
+            };
+            
+            showToast(`${actions[action]} command sent to ${getDeviceName(currentDevice)}`);
+            console.log(`Media ${action} on ${currentDevice}`);
+        }
+        
+        // Handle additional controls
+        function additionalControl(action) {
+            if (!isPoweredOn) {
+                showToast(`Please turn ${getDeviceName(currentDevice)} ON first`);
+                return;
+            }
+            
+            const actions = {
+                'home': 'Home',
+                'back': 'Back',
+                'menu': 'Menu',
+                'info': 'Info'
+            };
+            
+            showToast(`${actions[action]} button pressed`);
+            console.log(`${action} button on ${currentDevice}`);
+        }
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            // Device selection
+            deviceCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    simulatePress(card);
+                    selectDevice(card.dataset.device);
+                });
+            });
+            
+            // Power button
+            powerBtn.addEventListener('click', () => {
+                simulatePress(powerBtn);
+                togglePower();
+            });
+            
+            // Volume buttons
+            document.querySelectorAll('.volume-btn').forEach((btn, index) => {
+                btn.addEventListener('click', () => {
+                    simulatePress(btn);
+                    if (index === 0) adjustVolume(-10); // Volume down
+                    if (index === 1) adjustVolume(10);  // Volume up
+                    if (index === 2) adjustVolume('mute'); // Mute
+                });
+            });
+            
+            // Channel buttons
+            document.querySelectorAll('.channel-btn').forEach((btn, index) => {
+                btn.addEventListener('click', () => {
+                    simulatePress(btn);
+                    if (index === 0) changeChannel('down'); // Channel down
+                    if (index === 1) changeChannel('up');   // Channel up
+                });
+            });
+            
+            // Navigation buttons
+            document.querySelectorAll('.nav-btn').forEach((btn, index) => {
+                btn.addEventListener('click', () => {
+                    simulatePress(btn);
+                    const directions = ['up', 'left', 'select', 'right', 'down'];
+                    if (directions[index]) {
+                        navigate(directions[index]);
+                    }
+                });
+            });
+            
+            // Number pad
+            document.querySelectorAll('.number-btn').forEach((btn, index) => {
+                btn.addEventListener('click', () => {
+                    simulatePress(btn);
+                    // Get the number from button text
+                    const number = parseInt(btn.textContent.trim());
+                    if (!isNaN(number)) {
+                        inputNumber(number);
+                    }
+                });
+            });
+            
+            // Backspace button
+            document.querySelector('.bg-gray-700.remote-btn.py-4.rounded-xl.flex.items-center.justify-center.col-span-2').addEventListener('click', () => {
+                const btn = document.querySelector('.bg-gray-700.remote-btn.py-4.rounded-xl.flex.items-center.justify-center.col-span-2');
+                simulatePress(btn);
+                if (isPoweredOn) {
+                    showToast('Backspace pressed');
+                    console.log('Backspace on remote');
+                }
+            });
+            
+            // Media controls
+            document.querySelectorAll('.menu-btn').forEach((btn, index) => {
+                btn.addEventListener('click', () => {
+                    simulatePress(btn);
+                    const actions = ['backward', 'play', 'pause', 'forward', 'stop'];
+                    if (actions[index]) {
+                        mediaControl(actions[index]);
+                    }
+                });
+            });
+            
+            // Additional controls
+            document.querySelectorAll('.bg-gray-700.remote-btn.py-3.rounded-xl').forEach((btn, index) => {
+                btn.addEventListener('click', () => {
+                    simulatePress(btn);
+                    const actions = ['home', 'back', 'menu', 'info'];
+                    if (actions[index]) {
+                        additionalControl(actions[index]);
+                    }
+                });
+            });
+            
+            // Keyboard shortcuts for desktop
+            document.addEventListener('keydown', (e) => {
+                if (!isPoweredOn && e.key !== 'p' && e.key !== 'P') return;
+                
+                switch(e.key.toLowerCase()) {
+                    case 'p':
+                        togglePower();
+                        break;
+                    case 'arrowup':
+                        navigate('up');
+                        break;
+                    case 'arrowdown':
+                        navigate('down');
+                        break;
+                    case 'arrowleft':
+                        navigate('left');
+                        break;
+                    case 'arrowright':
+                        navigate('right');
+                        break;
+                    case 'enter':
+                        navigate('select');
+                        break;
+                    case '+':
+                    case '=':
+                        adjustVolume(10);
+                        break;
+                    case '-':
+                    case '_':
+                        adjustVolume(-10);
+                        break;
+                    case 'm':
+                        adjustVolume('mute');
+                        break;
+                    case ' ':
+                        mediaControl('play');
+                        break;
+                    case '0':
+                    case '1':
+                    case '2':
+                    case '3':
+                    case '4':
+                    case '5':
+                    case '6':
+                    case '7':
+                    case '8':
+                    case '9':
+                        inputNumber(parseInt(e.key));
+                        break;
+                }
+            });
+        }
+        
+        // Initialize app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
